@@ -43,6 +43,7 @@ import type {
 } from "@/interfaces/receivable.interface";
 import { GetCustomer } from "@/service/customer.service";
 import { formatCurrency, formatNumber } from "@/utils/format";
+import { whatsappUrl } from "@/utils/normalize";
 
 type StatusFilter = ReceivableStatus | "all";
 const STATUSES: { value: StatusFilter; label: string }[] = [
@@ -111,7 +112,7 @@ export default function ReceivablesScreen() {
         `Olá, ${firstName}! Passando para lembrar da parcela ${r.installment_number}/${r.total_installments} ` +
         `no valor de ${formatCurrency(r.balance)}, que ${when} ${formatDueDate(r.due_date)}.`;
       await Linking.openURL(
-        `https://wa.me/55${phone}?text=${encodeURIComponent(message)}`,
+        whatsappUrl(phone, message),
       );
     } catch {
       Alert.alert(

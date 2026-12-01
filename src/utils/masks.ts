@@ -21,9 +21,17 @@ export function maskRg(value: string) {
     .replace(/(\w{3})(\w)$/, "$1-$2");
 }
 
-/** Celular "(11) 91234-5678" ou fixo "(11) 1234-5678", conforme a quantidade de dígitos. */
+/**
+ * Celular "(11) 91234-5678" ou fixo "(11) 1234-5678", conforme a quantidade de dígitos.
+ * A API devolve o telefone com DDI ("5511912345678"): o 55 é tirado para exibir.
+ */
 export function maskPhone(value: string) {
-  const d = digits(value, 11);
+  const all = value.replace(/\D/g, "");
+  const national =
+    (all.length === 12 || all.length === 13) && all.startsWith("55")
+      ? all.slice(2)
+      : all;
+  const d = national.slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : "";
   const area = `(${d.slice(0, 2)}) `;
   const rest = d.slice(2);

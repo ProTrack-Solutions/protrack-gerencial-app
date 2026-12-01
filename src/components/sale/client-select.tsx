@@ -10,6 +10,7 @@ import { BrandColor } from "@/constants/theme";
 import { useRemoteSearch } from "@/hooks/use-remote-search";
 import { Customer } from "@/interfaces/sale.interface";
 import { SearchCustomers } from "@/service/sale.service";
+import { maskCpf } from "@/utils/masks";
 
 type ClientSelectProps = {
   value: Customer | null;
@@ -40,7 +41,7 @@ export function ClientSelect({ value, onChange, error }: ClientSelectProps) {
         <View className="flex-1 gap-half">
           <ThemedText>{value?.full_name ?? "Selecione o cliente"}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" className="text-xs">
-            {value ? value.cpf || "Cliente identificado" : "Venda sem identificação do cliente"}
+            {value ? (value.cpf && maskCpf(value.cpf)) || "Cliente identificado" : "Venda sem identificação do cliente"}
           </ThemedText>
         </View>
         <Ionicons name="chevron-down" size={18} color="#566176" />
@@ -79,7 +80,7 @@ export function ClientSelect({ value, onChange, error }: ClientSelectProps) {
           renderItem={({ item }) => (
             <ClientRow
               title={item.full_name}
-              subtitle={item.cpf}
+              subtitle={item.cpf ? maskCpf(item.cpf) : undefined}
               selected={value?.id === item.id}
               onPress={() => select(item)}
             />
