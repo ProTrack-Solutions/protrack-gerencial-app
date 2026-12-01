@@ -2,12 +2,13 @@ import { isAxiosError } from "axios";
 
 import { LoginRequest, LoginResponse, User } from "@/interfaces/auth.interface";
 import { apiClient } from "./api.service";
+import { toApiPayload } from "@/utils/normalize";
 
 // Precisa ser um dos `aud` aceitos pela API (protrack-api: jwt.AudienceApp).
 export const AUTH_AUDIENCE = "protrack-gerencial-app";
 
 export const Login = async (params: LoginRequest): Promise<LoginResponse> => {
-  const response = await apiClient.post<LoginResponse>("/auth/login", params);
+  const response = await apiClient.post<LoginResponse>("/auth/login", toApiPayload(params));
   return response.data;
 };
 

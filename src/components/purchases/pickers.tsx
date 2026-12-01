@@ -12,6 +12,7 @@ import type { CatalogProduct, Vendor } from "@/interfaces/purchases.interface";
 import { SearchCatalogProducts } from "@/service/purchases.service";
 import { formatCurrency } from "@/utils/format";
 import { haptics } from "@/utils/haptics";
+import { maskPhone } from "@/utils/masks";
 
 const divider = { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: "#DEE5ED" };
 
@@ -82,7 +83,7 @@ export function VendorSelect({ vendors, loading, error, value, onChange, invalid
                   <ThemedText className={selected ? "font-bold text-brand" : ""}>{item.name}</ThemedText>
                   {item.email || item.phone ? (
                     <ThemedText type="small" themeColor="textSecondary" className="text-xs">
-                      {[item.email, item.phone].filter(Boolean).join(" · ")}
+                      {[item.email, item.phone && maskPhone(item.phone)].filter(Boolean).join(" · ")}
                     </ThemedText>
                   ) : null}
                 </View>

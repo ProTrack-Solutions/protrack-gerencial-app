@@ -9,13 +9,14 @@ import type {
 } from "@/interfaces/customer.interface";
 
 import { apiClient } from "./api.service";
+import { toApiPayload } from "@/utils/normalize";
 
 export async function CreateCustomer(
   payload: CreateCustomerRequest,
 ): Promise<string> {
   const response = await apiClient.post<{ customer_id: string }>(
     "/customers",
-    payload,
+    toApiPayload(payload),
   );
   return response.data.customer_id;
 }
@@ -31,7 +32,7 @@ export async function UpdateCustomer(
   id: string,
   payload: UpdateCustomerRequest,
 ): Promise<void> {
-  await apiClient.put(`/customers/${id}`, payload);
+  await apiClient.put(`/customers/${id}`, toApiPayload(payload));
 }
 
 /** Desativa o cliente (a API faz soft delete; não existe rota para reativar). */

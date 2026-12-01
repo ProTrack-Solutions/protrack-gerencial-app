@@ -1,4 +1,5 @@
 import { apiClient } from "./api.service";
+import { toApiPayload } from "@/utils/normalize";
 
 export interface UpdateOwnProfileRequest {
   name: string;
@@ -8,7 +9,7 @@ export interface UpdateOwnProfileRequest {
 
 /** PUT /user: o próprio usuário altera nome, e-mail e usuário (sem precisar ser ADMIN). */
 export const UpdateOwnProfile = async (params: UpdateOwnProfileRequest) => {
-  await apiClient.put("/user", params);
+  await apiClient.put("/user", toApiPayload(params));
 };
 
 export const UpdatePassword = async (params: { current_password: string; password: string }) => {

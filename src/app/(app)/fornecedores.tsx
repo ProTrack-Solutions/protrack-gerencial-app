@@ -14,6 +14,7 @@ import { LookupCep } from "@/service/customer.service";
 import { CreateVendor, ListVendors, ToggleVendor, UpdateVendor } from "@/service/settings.service";
 import { haptics } from "@/utils/haptics";
 import { isValidEmail, maskCep, maskCpf, maskPhone } from "@/utils/masks";
+import { telUrl, whatsappUrl } from "@/utils/normalize";
 
 const EMPTY: SaveVendorParams = {
   name: "",
@@ -44,8 +45,8 @@ function maskDocument(value: string) {
 function ContactButtons({ vendor }: { vendor: VendorRecord }) {
   const phone = vendor.phone.replace(/\D/g, "");
   const buttons = [
-    phone && { icon: "call-outline" as const, label: "Ligar", color: "#4896EA", url: `tel:${phone}` },
-    phone && { icon: "logo-whatsapp" as const, label: "WhatsApp", color: "#047857", url: `https://wa.me/55${phone}` },
+    phone && { icon: "call-outline" as const, label: "Ligar", color: "#4896EA", url: telUrl(phone) },
+    phone && { icon: "logo-whatsapp" as const, label: "WhatsApp", color: "#047857", url: whatsappUrl(phone) },
     vendor.email && { icon: "mail-outline" as const, label: "E-mail", color: "#7C3AED", url: `mailto:${vendor.email}` },
   ].filter(Boolean) as { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; url: string }[];
   if (buttons.length === 0) return null;

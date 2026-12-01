@@ -31,6 +31,7 @@ import { formatCurrency } from "@/utils/format";
 import { maskCpf, maskPhone } from "@/utils/masks";
 
 import { avatarColor, formatAddress, initials } from "./customer-row";
+import { telUrl, whatsappUrl } from "@/utils/normalize";
 
 type CustomerDetailSheetProps = {
   customer: Customer | null;
@@ -225,7 +226,7 @@ export function CustomerDetailSheet({
               iconColor="#047857"
               disabled={!customer.whatsapp}
               onPress={() =>
-                open(`https://wa.me/55${digitsOf(customer.whatsapp)}`)
+                open(whatsappUrl(customer.whatsapp))
               }
             />
             <ContactButton
@@ -235,7 +236,7 @@ export function CustomerDetailSheet({
               textClass="text-blue-700"
               iconColor="#1D4ED8"
               disabled={!phone}
-              onPress={() => open(`tel:${digitsOf(phone)}`)}
+              onPress={() => open(telUrl(phone))}
             />
             <ContactButton
               label="Email"

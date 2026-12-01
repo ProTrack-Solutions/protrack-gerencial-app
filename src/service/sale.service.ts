@@ -8,6 +8,7 @@ import {
   SaleListResponse,
 } from "@/interfaces/sale.interface";
 import { apiClient } from "./api.service";
+import { toApiPayload } from "@/utils/normalize";
 
 const PAGE_SIZE = 20;
 
@@ -28,7 +29,7 @@ export const SearchProducts = async (search: string, signal?: AbortSignal) => {
 };
 
 export const CreateSale = async (params: CreateSaleRequest) => {
-  const response = await apiClient.post<CreateSaleResponse>("/sales", params);
+  const response = await apiClient.post<CreateSaleResponse>("/sales", toApiPayload(params));
   return response.data;
 };
 

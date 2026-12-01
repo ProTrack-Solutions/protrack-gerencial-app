@@ -17,14 +17,15 @@ import type {
 } from "@/interfaces/settings.interface";
 
 import { apiClient } from "./api.service";
+import { toApiPayload } from "@/utils/normalize";
 
 const list = <T,>(data: T[] | null | undefined) => data ?? [];
 
 // ─── Fornecedores (módulo inventory) ────────────────────────────────────────
 export const ListVendors = async (signal?: AbortSignal) =>
   list((await apiClient.get<VendorRecord[] | null>("/vendors/list", { signal })).data);
-export const CreateVendor = (params: SaveVendorParams) => apiClient.post("/vendors", params);
-export const UpdateVendor = (id: string, params: SaveVendorParams) => apiClient.put(`/vendors/${id}`, params);
+export const CreateVendor = (params: SaveVendorParams) => apiClient.post("/vendors", toApiPayload(params));
+export const UpdateVendor = (id: string, params: SaveVendorParams) => apiClient.put(`/vendors/${id}`, toApiPayload(params));
 export const ToggleVendor = (id: string, isActive: boolean) => apiClient.put(`/vendors/toggle/${id}`, { is_active: isActive });
 
 // ─── Departamentos (escrita só ADMIN) ───────────────────────────────────────
