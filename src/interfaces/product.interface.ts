@@ -80,3 +80,14 @@ export interface StockListParams {
   /** yyyy-MM-dd — produtos cadastrados a partir dessa data. */
   startDate?: string;
 }
+
+/** ENTRY soma ao estoque (reposição); ADJUSTMENT corrige o saldo e exige motivo. */
+export type StockMovementType = "ENTRY" | "ADJUSTMENT";
+
+/** POST /product/:id/stock-movements */
+export interface CreateStockMovementRequest {
+  type: StockMovementType;
+  /** Negativa só em ajuste que reduz o saldo. */
+  quantity: number;
+  reason?: string;
+}
