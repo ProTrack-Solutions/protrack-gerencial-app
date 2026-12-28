@@ -18,6 +18,8 @@ import { getApiErrorMessage } from "@/service/api.service";
 import { DeleteProduct } from "@/service/product.service";
 import { formatCurrency, formatNumber } from "@/utils/format";
 
+import { StockMovementSheet } from "./stock-movement-sheet";
+
 type StockProductDetailSheetProps = {
   product: StockProduct | null;
   categoryColor?: string;
@@ -41,6 +43,7 @@ export function StockProductDetailSheet({
 }: StockProductDetailSheetProps) {
   const insets = useSafeAreaInsets();
   const [deleting, setDeleting] = useState(false);
+  const [moving, setMoving] = useState(false);
 
   if (!product) return null;
 
@@ -208,6 +211,19 @@ export function StockProductDetailSheet({
             <InfoRow label="Cadastrado em" value={since} last />
           </View>
 
+          {!product.sell_in_bulk && (
+            <Pressable
+              onPress={() => setMoving(true)}
+              accessibilityRole="button"
+              className="flex-row items-center justify-center gap-two rounded-three bg-brand py-three active:opacity-80"
+            >
+              <Ionicons name="swap-vertical" size={18} color="#ffffff" />
+              <ThemedText type="smallBold" className="text-white">
+                Movimentar estoque
+              </ThemedText>
+            </Pressable>
+          )}
+
           <View className="flex-row gap-three">
             <Pressable
               onPress={confirmDelete}
@@ -234,6 +250,17 @@ export function StockProductDetailSheet({
           </View>
         </ScrollView>
       </View>
+      {moving && (
+        <StockMovementSheet
+          product={product}
+          onClose={() => setMoving(false)}
+          onDone={() => {
+            setMoving(false);
+            onClose();
+            onChanged();
+          }}
+        />
+      )}
     </Modal>
   );
 }
