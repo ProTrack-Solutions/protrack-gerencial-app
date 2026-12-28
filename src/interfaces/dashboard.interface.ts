@@ -31,13 +31,12 @@ export interface CashFlowPoint {
   total_outflow: number;
 }
 
-/** GET /bills-payable/summary (vem dentro de `bills_summary`). */
+/** GET /bills-payable/dashboard, tudo em reais. */
 export interface BillsPayableSummary {
-  general_status: string;
+  total_pending: number;
   total_overdue: number;
-  total_quantity: number;
-  total_scheduled: number;
-  total_to_pay: number;
+  total_due_today: number;
+  total_next_7_days: number;
 }
 
 /** GET /announcements/today */

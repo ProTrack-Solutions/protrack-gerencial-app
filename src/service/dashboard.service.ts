@@ -13,11 +13,10 @@ const get = async <T>(url: string, config?: Parameters<typeof apiClient.get>[1])
   (await apiClient.get<T>(url, config)).data;
 
 const EMPTY_BILLS: BillsPayableSummary = {
-  general_status: "",
+  total_pending: 0,
   total_overdue: 0,
-  total_quantity: 0,
-  total_scheduled: 0,
-  total_to_pay: 0,
+  total_due_today: 0,
+  total_next_7_days: 0,
 };
 
 /** Valor de uma promessa do `allSettled`, ou `fallback` se ela falhou (ex: 403 sem permissão). */
@@ -49,7 +48,7 @@ export const GetDashboard = async (): Promise<DashboardData> => {
     get<PaymentMethodStat[] | null>("/payment-methods/stats"),
     get<{ cost_total: number }>("/product/cost-total"),
     get<{ inventory_turnover: number }>("/sales/stock-turnover"),
-    get<{ bills_summary: BillsPayableSummary }>("/bills-payable/summary"),
+    get<BillsPayableSummary>("/bills-payable/dashboard"),
     get<CashFlowPoint[] | null>("/cash-flow"),
     // Mesmo card do web: só os avisos no ar hoje; o quadro completo fica em /avisos.
     get<Announcement[] | null>("/announcements/today"),
@@ -67,7 +66,7 @@ export const GetDashboard = async (): Promise<DashboardData> => {
     paymentMethods: valueOr(paymentMethods, null) ?? [],
     stockCost: valueOr(stockCost, { cost_total: 0 }).cost_total ?? 0,
     inventoryTurnover: valueOr(inventoryTurnover, { inventory_turnover: 0 }).inventory_turnover ?? 0,
-    billsPayable: valueOr(billsPayable, { bills_summary: EMPTY_BILLS }).bills_summary ?? EMPTY_BILLS,
+    billsPayable: valueOr(billsPayable, EMPTY_BILLS),
     cashFlow: valueOr(cashFlow, null) ?? [],
     announcements: valueOr(announcements, null) ?? [],
   };

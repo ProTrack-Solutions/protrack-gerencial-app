@@ -49,6 +49,13 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [
       { label: "Fluxo de Caixa", href: "/fluxo-caixa", icon: "swap-vertical-outline", activeIcon: "swap-vertical" },
       {
+        label: "Contas a Pagar",
+        href: "/contas-pagar",
+        icon: "document-text-outline",
+        activeIcon: "document-text",
+        adminOnly: true,
+      },
+      {
         label: "Contas a Receber",
         href: "/contas-receber",
         icon: "wallet-outline",
