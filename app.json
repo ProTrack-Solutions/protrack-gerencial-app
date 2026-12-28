@@ -44,7 +44,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Permita que o ProTrack acesse a câmera para ler códigos de barras dos produtos.",
+          "cameraPermission": "Permita que o ProTrack acesse a câmera para ler códigos de barras de produtos e boletos.",
           "recordAudioAndroid": false
         }
       ],
