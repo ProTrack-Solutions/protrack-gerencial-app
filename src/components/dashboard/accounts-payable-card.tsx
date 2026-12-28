@@ -14,15 +14,15 @@ type AccountsPayableCardProps = {
 export function AccountsPayableCard({ summary, onManage }: AccountsPayableCardProps) {
   const rows = [
     { label: "Vencidas", value: summary.total_overdue, colorClass: "text-danger" },
-    { label: "Vencem hoje", value: summary.total_scheduled, colorClass: "text-success" },
-    { label: "Próximos 7 dias", value: summary.total_quantity, colorClass: "text-ink" },
+    { label: "Vencem hoje", value: summary.total_due_today, colorClass: "text-amber-700" },
+    { label: "Próximos 7 dias", value: summary.total_next_7_days, colorClass: "text-ink" },
   ];
 
   return (
     <SectionCard title="Contas a Pagar" icon="calendar-outline" iconColor="#000000">
       <View className="gap-half">
         <ThemedText className="text-2xl font-bold text-danger">
-          {formatCurrency(summary.total_to_pay ?? 0)}
+          {formatCurrency(summary.total_pending ?? 0)}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Total pendente

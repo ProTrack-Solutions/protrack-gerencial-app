@@ -20,8 +20,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { useSideMenu } from "@/contexts/side-menu-context";
 import { useDashboard } from "@/hooks/use-dashboard";
 
-const comingSoon = () => Alert.alert("Em breve", "Esta funcionalidade ainda não está disponível no app.");
-
 const QUICK_ACTIONS: QuickAction[] = [
   { label: "Nova Venda", icon: "cart-outline", onPress: () => router.push("/nova-venda") },
   { label: "Novo Produto", icon: "cube-outline", color: QUICK_ACTION_COLORS.blue, onPress: () => router.push("/novo-produto") },
@@ -126,7 +124,10 @@ export default function HomeScreen() {
             inventoryTurnover={data.inventoryTurnover}
             onSeeDetails={() => router.push("/estoque")}
           />
-          <AccountsPayableCard summary={data.billsPayable} onManage={comingSoon} />
+          {/* A API só libera contas a pagar para administradores. */}
+          {user?.role === "ADMIN" && (
+            <AccountsPayableCard summary={data.billsPayable} onManage={() => router.push("/contas-pagar")} />
+          )}
         </ScrollView>
       )}
     </View>

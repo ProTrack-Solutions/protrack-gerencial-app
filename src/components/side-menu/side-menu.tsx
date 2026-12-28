@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0, 0, 0, 0.45)",
   },
   panel: {
