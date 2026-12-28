@@ -17,7 +17,7 @@ import { canAccess } from "@/components/side-menu/menu-items";
 import { ThemedText } from "@/components/themed-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LinearGradient } from "@/components/ui/linear-gradient";
-import { Gradients, Spacing } from "@/constants/theme";
+import { BrandColor, Gradients, Spacing } from "@/constants/theme";
 import { useAuth } from "@/contexts/auth-context";
 import { isInactive } from "@/hooks/use-customers";
 import type { Customer } from "@/interfaces/customer.interface";
@@ -26,8 +26,10 @@ import { getApiErrorMessage } from "@/service/api.service";
 import {
   CountCustomerSales,
   DeactivateCustomer,
+  ReactivateCustomer,
 } from "@/service/customer.service";
 import { formatCurrency } from "@/utils/format";
+import { haptics } from "@/utils/haptics";
 import { maskCpf, maskPhone } from "@/utils/masks";
 
 import { avatarColor, formatAddress, initials } from "./customer-row";
@@ -118,7 +120,7 @@ export function CustomerDetailSheet({
   const confirmDeactivate = () => {
     Alert.alert(
       "Desativar cliente?",
-      `${customer.full_name} não aparecerá mais nas vendas. A reativação não está disponível no app.`,
+      `${customer.full_name} não aparecerá mais nas vendas. Você pode reativar depois.`,
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -145,6 +147,21 @@ export function CustomerDetailSheet({
         },
       ],
     );
+  };
+
+  const reactivate = async () => {
+    setDeactivating(true);
+    try {
+      await ReactivateCustomer(customer.id);
+      haptics.success();
+      onClose();
+      onChanged();
+    } catch (error) {
+      haptics.error();
+      Alert.alert("Erro ao reativar", getApiErrorMessage(error, "Não foi possível reativar o cliente."));
+    } finally {
+      setDeactivating(false);
+    }
   };
 
   const saleParams: NewSaleParams = {
@@ -286,7 +303,19 @@ export function CustomerDetailSheet({
             )}
           </View>
 
+          <Pressable
+            onPress={() => navigate(() => router.push({ pathname: "/cliente", params: { id: customer.id } }))}
+            accessibilityRole="button"
+            className="flex-row items-center justify-center gap-two rounded-three border border-brand-line bg-brand-soft py-three active:opacity-70"
+          >
+            <Ionicons name="time-outline" size={18} color={BrandColor} />
+            <ThemedText type="smallBold" className="text-brand">
+              Compras e pagamentos
+            </ThemedText>
+          </Pressable>
+
           {inactive ? (
+            <>
             <View className="flex-row items-center gap-two rounded-three bg-surface p-three">
               <Ionicons
                 name="information-circle-outline"
@@ -302,6 +331,21 @@ export function CustomerDetailSheet({
                 vendas.
               </ThemedText>
             </View>
+            <Pressable
+              onPress={reactivate}
+              disabled={deactivating}
+              accessibilityRole="button"
+              className="items-center justify-center rounded-three bg-brand py-three active:opacity-80"
+            >
+              {deactivating ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <ThemedText type="smallBold" className="text-white">
+                  Reativar cliente
+                </ThemedText>
+              )}
+            </Pressable>
+            </>
           ) : (
             <>
               <View className="flex-row gap-three">

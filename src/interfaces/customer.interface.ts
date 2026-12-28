@@ -57,6 +57,8 @@ export interface Customer {
   address_zipcode: string;
   address_country: string;
   balance_due: number;
+  /** Aceita marketing no WhatsApp (só vem em GET /customers/:id). */
+  whatsapp_marketing_opt_in?: boolean;
   created_at: string;
   /** "0001-01-01T00:00:00Z" quando o cliente está ativo (a API não manda `null`). */
   deleted_at: string;

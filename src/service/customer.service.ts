@@ -8,6 +8,8 @@ import type {
   UpdateCustomerRequest,
 } from "@/interfaces/customer.interface";
 
+import type { CustomerPaymentsResponse, CustomerProfile } from "@/interfaces/customer-profile.interface";
+
 import { apiClient } from "./api.service";
 import { toApiPayload } from "@/utils/normalize";
 
@@ -21,9 +23,10 @@ export async function CreateCustomer(
   return response.data.customer_id;
 }
 
-export async function GetCustomer(id: string): Promise<Customer> {
+export async function GetCustomer(id: string, signal?: AbortSignal): Promise<Customer> {
   const response = await apiClient.get<{ customer: Customer }>(
     `/customers/${id}`,
+    { signal },
   );
   return response.data.customer;
 }
@@ -35,9 +38,31 @@ export async function UpdateCustomer(
   await apiClient.put(`/customers/${id}`, toApiPayload(payload));
 }
 
-/** Desativa o cliente (a API faz soft delete; não existe rota para reativar). */
+/** Desativa o cliente (soft delete; `ReactivateCustomer` desfaz). */
 export async function DeactivateCustomer(id: string): Promise<void> {
   await apiClient.delete(`/customers/${id}`);
+}
+
+export async function ReactivateCustomer(id: string): Promise<void> {
+  await apiClient.post(`/customers/${id}/reactivate`);
+}
+
+/** Compras, saldo, parcelas, vale-troca e hábitos do cliente. */
+export async function GetCustomerProfile(id: string, signal?: AbortSignal) {
+  const response = await apiClient.get<CustomerProfile>(`/customers/${id}/profile`, { signal });
+  return response.data;
+}
+
+export async function ListCustomerPayments(id: string, page: number, perPage: number, signal?: AbortSignal) {
+  const response = await apiClient.get<CustomerPaymentsResponse>(`/customers/${id}/payments`, {
+    params: { page, per_page: perPage },
+    signal,
+  });
+  return response.data;
+}
+
+export async function SetCustomerOptIn(id: string, optIn: boolean): Promise<void> {
+  await apiClient.put(`/customers/${id}/whatsapp-opt-in`, { opt_in: optIn });
 }
 
 type SalesCompleteResponse = {
