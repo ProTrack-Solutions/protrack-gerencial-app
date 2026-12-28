@@ -1,5 +1,6 @@
 import type {
   CreateProductRequest,
+  CreateStockMovementRequest,
   ProductCategory,
   StockListParams,
   StockListResponse,
@@ -24,6 +25,11 @@ export const UpdateProduct = async (id: string, params: UpdateProductRequest) =>
 /** Exclui o produto (a API faz soft delete; não existe rota para desfazer). */
 export const DeleteProduct = async (id: string) => {
   await apiClient.delete(`/product/${id}`);
+};
+
+/** Entrada ou ajuste de saldo, com registro de quem fez. */
+export const CreateStockMovement = async (id: string, params: CreateStockMovementRequest) => {
+  await apiClient.post(`/product/${id}/stock-movements`, params);
 };
 
 export const ListStockProducts = async (params: StockListParams, signal?: AbortSignal) => {
