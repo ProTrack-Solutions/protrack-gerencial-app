@@ -20,6 +20,15 @@ export interface Receivable {
   status: ReceivableStatus;
   /** Calculado pela API só para `overdue`. */
   days_overdue: number;
+  /** Último lembrete enviado pelo WhatsApp da loja. */
+  last_reminder_at?: string | null;
+}
+
+/** POST /accounts-receivable/reminders/:id */
+export interface SentReminder {
+  recipient_phone: string;
+  sent_at: string;
+  next_reminder_at: string;
 }
 
 /**
