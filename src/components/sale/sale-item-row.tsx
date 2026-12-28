@@ -13,7 +13,7 @@ type SaleItemRowProps = {
 
 export function SaleItemRow({ item, onChangeQuantity, onRemove }: SaleItemRowProps) {
   const { product, quantity } = item;
-  const atStockLimit = quantity >= product.quantity;
+  const atStockLimit = !product.sell_in_bulk && quantity >= product.quantity;
 
   return (
     <View className="gap-two rounded-two bg-surface p-three">

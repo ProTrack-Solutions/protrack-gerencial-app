@@ -72,6 +72,7 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   debit_card: "Cartão de débito",
   bank_transfer: "Transferência",
   installments: "Crediário / Parcelado",
+  store_credit: "Vale-troca",
   other: "Outro",
 };
 

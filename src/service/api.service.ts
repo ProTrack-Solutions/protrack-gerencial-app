@@ -146,7 +146,9 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (!error.response) return "Não foi possível conectar ao servidor. Verifique sua internet.";
 
   const { status, data } = error.response;
-  const apiMessage = typeof data?.error === "string" ? data.error : "";
+  // "dados inválidos para a venda: a entrada deve ser..." -> só a parte útil.
+  const apiMessage =
+    typeof data?.error === "string" ? data.error.replace(/^dados inválidos para (a|atualizar a) venda: /, "") : "";
 
   if (API_ERRORS[apiMessage]) return API_ERRORS[apiMessage];
   const pattern = API_ERROR_PATTERNS.find(([key]) => apiMessage.includes(key));

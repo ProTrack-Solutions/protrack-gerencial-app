@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -66,6 +66,7 @@ export default function NewReturnScreen() {
   const [sale, setSale] = useState<ReturnableSale | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const { saleId } = useLocalSearchParams<{ saleId?: string }>();
 
   const list = usePaginatedList(
     async (page, signal) => {
@@ -110,6 +111,19 @@ export default function NewReturnScreen() {
       setLoadingId(null);
     }
   };
+
+  // Aberta pelo detalhe da venda: já vai para a escolha dos itens.
+  useEffect(() => {
+    if (!saleId) return;
+    const controller = new AbortController();
+    GetReturnableSale(saleId, controller.signal)
+      .then(setSale)
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível abrir a venda."));
+      });
+    return () => controller.abort();
+  }, [saleId]);
 
   // A busca de vendas procura pelo nome do produto: lê a etiqueta e busca pelo nome.
   const onScanned = async (code: string) => {

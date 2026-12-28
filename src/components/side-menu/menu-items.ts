@@ -70,6 +70,10 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [{ label: "Relatórios", href: "/relatorios", icon: "bar-chart-outline", activeIcon: "bar-chart" }],
   },
   {
+    title: "Equipe",
+    items: [{ label: "Metas", href: "/metas", icon: "trophy-outline", activeIcon: "trophy" }],
+  },
+  {
     title: "Compras",
     module: "purchases",
     items: [

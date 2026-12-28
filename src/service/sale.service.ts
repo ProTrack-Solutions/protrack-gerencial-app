@@ -6,8 +6,10 @@ import {
   Product,
   SaleListParams,
   SaleListResponse,
+  UpdateSaleRequest,
 } from "@/interfaces/sale.interface";
 import { apiClient } from "./api.service";
+import { shareApiFile } from "./file.service";
 import { toApiPayload } from "@/utils/normalize";
 
 const PAGE_SIZE = 20;
@@ -32,6 +34,22 @@ export const CreateSale = async (params: CreateSaleRequest) => {
   const response = await apiClient.post<CreateSaleResponse>("/sales", toApiPayload(params));
   return response.data;
 };
+
+export const UpdateSale = async (id: string, params: UpdateSaleRequest) => {
+  await apiClient.put(`/sales/${id}`, params);
+};
+
+/** Cancela a venda: devolve o estoque e cancela as parcelas em aberto. */
+export const DeleteSale = async (id: string) => {
+  await apiClient.delete(`/sales/${id}`);
+};
+
+/** Recibo ou carnê em PDF, direto na folha de compartilhamento. */
+export const ShareSaleFile = (id: string, kind: "receipt" | "booklet") =>
+  shareApiFile(`/sales/${id}/${kind}`, {
+    format: "pdf",
+    fileName: `${kind === "receipt" ? "recibo" : "carne"}-${id.slice(0, 8)}`,
+  });
 
 export const ListSales = async (params: SaleListParams, signal?: AbortSignal) => {
   const response = await apiClient.get<SaleListResponse>("/sales/complete", {
