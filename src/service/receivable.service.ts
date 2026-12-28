@@ -3,6 +3,7 @@ import type {
   CreatePaymentRequest,
   ReceivableListParams,
   ReceivableListResponse,
+  SentReminder,
 } from "@/interfaces/receivable.interface";
 
 import { apiClient } from "./api.service";
@@ -38,4 +39,10 @@ export const ListActivePaymentMethods = async () => {
 
 export const CreatePayment = async (payload: CreatePaymentRequest) => {
   await apiClient.post("/payments", payload);
+};
+
+/** Lembrete pelo WhatsApp oficial da loja (no máximo um a cada 24h por parcela). */
+export const SendReceivableReminder = async (accountId: string) => {
+  const response = await apiClient.post<SentReminder>(`/accounts-receivable/reminders/${accountId}`);
+  return response.data;
 };
