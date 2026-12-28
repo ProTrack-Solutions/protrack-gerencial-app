@@ -41,8 +41,12 @@ import type {
   Receivable,
   ReceivableStatus,
 } from "@/interfaces/receivable.interface";
+import { getApiErrorMessage } from "@/service/api.service";
 import { GetCustomer } from "@/service/customer.service";
+import { SendReceivableReminder } from "@/service/receivable.service";
+import { formatDateTime } from "@/utils/dates";
 import { formatCurrency, formatNumber } from "@/utils/format";
+import { haptics } from "@/utils/haptics";
 import { whatsappUrl } from "@/utils/normalize";
 
 type StatusFilter = ReceivableStatus | "all";
@@ -91,7 +95,42 @@ export default function ReceivablesScreen() {
     setPaymentOpen(true);
   };
 
-  const remind = async (r: Receivable) => {
+  const remind = (r: Receivable) => {
+    Alert.alert(
+      "Lembrar cliente",
+      (r.last_reminder_at ? `Último lembrete da loja em ${formatDateTime(r.last_reminder_at)}. ` : "") +
+        "A loja envia a mensagem automática; pelo seu WhatsApp você revisa o texto antes.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Pelo meu WhatsApp", onPress: () => remindFromPhone(r) },
+        { text: "Pela loja", onPress: () => remindFromStore(r) },
+      ],
+    );
+  };
+
+  const remindFromStore = async (r: Receivable) => {
+    setRemindingId(r.id);
+    try {
+      await SendReceivableReminder(r.id);
+      haptics.success();
+      Alert.alert("Lembrete enviado", `${r.customer_name} vai receber a mensagem da loja no WhatsApp.`);
+      refresh();
+    } catch (error) {
+      haptics.error();
+      Alert.alert(
+        "A loja não conseguiu enviar",
+        getApiErrorMessage(error, "O WhatsApp da loja não está disponível."),
+        [
+          { text: "Fechar", style: "cancel" },
+          { text: "Usar meu WhatsApp", onPress: () => remindFromPhone(r) },
+        ],
+      );
+    } finally {
+      setRemindingId(null);
+    }
+  };
+
+  const remindFromPhone = async (r: Receivable) => {
     setRemindingId(r.id);
     try {
       const customer = await GetCustomer(r.customer_id);
