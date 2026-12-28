@@ -256,7 +256,8 @@ export default function NewSaleScreen() {
         "Erro ao cadastrar",
         getApiErrorMessage(error, "Não foi possível cadastrar a venda. Tente novamente."),
       );
-    } finally {
+      // Só libera o botão se falhou: com a venda feita, um novo toque a duplicaria
+      // enquanto o comprovante é gerado.
       setSubmitting(false);
     }
   };
