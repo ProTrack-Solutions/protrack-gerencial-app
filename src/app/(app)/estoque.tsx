@@ -25,7 +25,8 @@ import { useSideMenu } from "@/contexts/side-menu-context";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { LOW_STOCK_LIMIT, useStock } from "@/hooks/use-stock";
 import type { ProductCategory, StockProduct } from "@/interfaces/product.interface";
-import { ListProductCategories } from "@/service/product.service";
+import { ListProductCategories, ListStockProducts } from "@/service/product.service";
+import { haptics } from "@/utils/haptics";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -71,6 +72,20 @@ export default function StockScreen() {
     () => new Map(categories.map((c) => [c.id, HEX_COLOR.test(c.color) ? c.color : undefined])),
     [categories],
   );
+
+  // Lê a etiqueta e já abre o produto; sem um resultado exato, mostra a busca.
+  const openScanned = async (code: string) => {
+    haptics.success();
+    setScannerOpen(false);
+    setSearchText(code);
+    try {
+      const response = await ListStockProducts({ page: 1, perPage: 10, search: code, orderBy: "asc" });
+      const match = (response.data ?? []).find((p) => p.barcode === code);
+      if (match) setSelected(match);
+    } catch {
+      // A própria lista mostra o erro da busca.
+    }
+  };
 
   const hasFilters = order !== "asc" || period !== "all";
   const filteredLocally = categoryId !== null || lowStock;
@@ -211,10 +226,7 @@ export default function StockScreen() {
       <BarcodeScanner
         visible={scannerOpen}
         onClose={() => setScannerOpen(false)}
-        onScanned={(code) => {
-          setSearchText(code);
-          setScannerOpen(false);
-        }}
+        onScanned={openScanned}
       />
     </View>
   );
