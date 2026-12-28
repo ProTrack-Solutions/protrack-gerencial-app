@@ -12,6 +12,7 @@ import { QUICK_ACTION_COLORS, QuickActions, type QuickAction } from "@/component
 import { SalesSummaryCard } from "@/components/dashboard/sales-summary-card";
 import { StockValueCard } from "@/components/dashboard/stock-value-card";
 import { TopProductsCard } from "@/components/dashboard/top-products-card";
+import { MyGoalsCard } from "@/components/goals/my-goals-card";
 import { ThemedText } from "@/components/themed-text";
 import { GradientHeader } from "@/components/ui/gradient-header";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
@@ -111,6 +112,7 @@ export default function HomeScreen() {
             cashBalance={cashBalance}
           />
           <QuickActions actions={QUICK_ACTIONS} />
+          <MyGoalsCard />
           <SalesSummaryCard summary={data.salesSummary} />
           <AlertsCard
             announcements={data.announcements}
