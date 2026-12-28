@@ -43,7 +43,7 @@ export function ProductPicker({ visible, onClose, onSelect }: ProductPickerProps
           <ListState loading={loading} error={error} emptyMessage="Nenhum produto encontrado." />
         }
         renderItem={({ item }) => {
-          const outOfStock = item.quantity <= 0;
+          const outOfStock = !item.sell_in_bulk && item.quantity <= 0;
           return (
             <Pressable
               onPress={() => {
@@ -57,7 +57,7 @@ export function ProductPicker({ visible, onClose, onSelect }: ProductPickerProps
               <View className="flex-1 gap-half">
                 <ThemedText>{item.name}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" className="text-xs">
-                  {[item.barcode, outOfStock ? "Sem estoque" : `${item.quantity} em estoque`]
+                  {[item.barcode, item.sell_in_bulk ? "A granel" : outOfStock ? "Sem estoque" : `${item.quantity} em estoque`]
                     .filter(Boolean)
                     .join(" · ")}
                 </ThemedText>
