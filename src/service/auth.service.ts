@@ -21,6 +21,11 @@ export const Logout = async (): Promise<void> => {
   await apiClient.post("/logout");
 };
 
+/** A API responde igual exista ou não a conta; o link chega por e-mail. */
+export const ForgotPassword = async (email: string): Promise<void> => {
+  await apiClient.post("/auth/forgot-password", toApiPayload({ email }));
+};
+
 const LOGIN_ERRORS: Record<string, string> = {
   "invalid credentials": "E-mail ou senha inválidos.",
   "subscription canceled": "A assinatura da sua empresa foi cancelada.",

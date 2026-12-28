@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, Text, View } from "react-native";
@@ -25,6 +26,7 @@ export function LoginForm() {
   const {
     control,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     defaultValues: { email: "", password: "" },
@@ -109,7 +111,13 @@ export function LoginForm() {
           </View>
           <ThemedText type="small">Lembrar de mim</ThemedText>
         </View>
-        <ThemedText type="linkPrimary">Esqueceu a senha?</ThemedText>
+        <Pressable
+          onPress={() => router.push({ pathname: "/esqueci-senha", params: { email: getValues("email").trim() } })}
+          hitSlop={8}
+          accessibilityRole="link"
+        >
+          <ThemedText type="linkPrimary">Esqueceu a senha?</ThemedText>
+        </Pressable>
       </View>
 
       {submitError && (
