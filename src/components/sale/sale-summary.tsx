@@ -11,7 +11,9 @@ type SaleSummaryProps = {
   discount: number;
   total: number;
   /** Preenchido apenas no crediário. */
-  installments?: { downPayment: number; count: number; value: number };
+  installments?: { downPayment: number; count: number; value: number; firstDue?: string };
+  /** Vale-troca usado como pagamento. */
+  credit?: number;
 };
 
 export function SaleSummary({
@@ -21,6 +23,7 @@ export function SaleSummary({
   discount,
   total,
   installments,
+  credit = 0,
 }: SaleSummaryProps) {
   return (
     <View className="gap-two rounded-three bg-paper p-three">
@@ -36,6 +39,13 @@ export function SaleSummary({
             label="Parcelas:"
             value={`${installments.count}x de ${formatCurrency(installments.value)}`}
           />
+          {installments.firstDue && <Row label="1º vencimento:" value={installments.firstDue} />}
+        </>
+      )}
+      {credit > 0 && (
+        <>
+          <Row label="Vale-troca:" value={`– ${formatCurrency(credit)}`} />
+          <Row label="Falta pagar:" value={formatCurrency(Math.max(total - credit, 0))} />
         </>
       )}
       <View

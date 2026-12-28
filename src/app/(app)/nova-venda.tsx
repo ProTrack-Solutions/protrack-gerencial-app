@@ -1,19 +1,26 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+import { MyGoalsCard } from "@/components/goals/my-goals-card";
+import { BarcodeScanner } from "@/components/product/barcode-scanner";
 import { ClientSelect } from "@/components/sale/client-select";
 import { NumberField, parseNumber } from "@/components/sale/number-field";
 import { paymentMethodLabel, PaymentMethodGrid } from "@/components/sale/payment-method-grid";
 import { ProductPicker } from "@/components/sale/product-picker";
+import { RegisterStatus } from "@/components/sale/register-status";
+import { shareSaleFile } from "@/components/sale/sale-files";
 import { SaleFooter } from "@/components/sale/sale-footer";
 import { SaleHeader } from "@/components/sale/sale-header";
 import { SaleItemRow } from "@/components/sale/sale-item-row";
 import { SaleSummary } from "@/components/sale/sale-summary";
 import { FieldLabel, SectionCard } from "@/components/sale/section-card";
+import { CashChangeField, StoreCreditField } from "@/components/sale/tender-fields";
 import { ThemedText } from "@/components/themed-text";
+import { Segmented } from "@/components/ui/filter-chips";
+import { useResource } from "@/hooks/use-resource";
 import {
   CreateSaleRequest,
   Customer,
@@ -23,13 +30,26 @@ import {
   SaleItem,
 } from "@/interfaces/sale.interface";
 import { getApiErrorMessage } from "@/service/api.service";
-import { CreateSale } from "@/service/sale.service";
-import { formatLongDate } from "@/utils/format";
+import { GetCustomerCredit } from "@/service/returns.service";
+import { CreateSale, SearchProducts } from "@/service/sale.service";
+import { formatCurrency, formatLongDate } from "@/utils/format";
 import { haptics } from "@/utils/haptics";
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-type FormErrors = Partial<Record<"customer" | "installments" | "dueDay" | "downPayment", string>>;
+type FormErrors = Partial<Record<"customer" | "installments" | "dueDay" | "downPayment" | "discount", string>>;
+
+const DISCOUNT_MODES: { value: "percent" | "money"; label: string }[] = [
+  { value: "percent", label: "%" },
+  { value: "money", label: "R$" },
+];
+
+/** Mesma regra da API: se o dia já chegou neste mês, a primeira parcela vai para o próximo. */
+function firstDueDate(today: Date, dueDay: number) {
+  if (dueDay < 1 || dueDay > 31) return undefined;
+  const offset = today.getDate() >= dueDay ? 1 : 0;
+  return new Date(today.getFullYear(), today.getMonth() + offset, dueDay).toLocaleDateString("pt-BR");
+}
 
 function customerFromParams(params: NewSaleParams): Customer | null {
   if (!params.customerId || !params.customerName) return null;
@@ -50,19 +70,27 @@ export default function NewSaleScreen() {
   const [items, setItems] = useState<SaleItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [discountText, setDiscountText] = useState("0");
+  const [discountMode, setDiscountMode] = useState<"percent" | "money">("percent");
+  const [creditUsed, setCreditUsed] = useState(0);
+  const [received, setReceived] = useState(0);
   const [downPaymentText, setDownPaymentText] = useState("0");
   const [installmentsText, setInstallmentsText] = useState("1");
   const [dueDayText, setDueDayText] = useState(() => String(date.getDate()));
   const [errors, setErrors] = useState<FormErrors>({});
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanMessage, setScanMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  // As leituras chegam mais rápido que o re-render: guarda as quantidades já bipadas.
+  const itemsRef = useRef<SaleItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const isInstallments = paymentMethod === "installments";
-  const discountPercent = Math.min(Math.max(parseNumber(discountText), 0), 100);
   const productCount = items.reduce((sum, i) => sum + i.quantity, 0);
   const subtotal = round2(items.reduce((sum, i) => sum + i.product.sale_price * i.quantity, 0));
-  const discount = round2((subtotal * discountPercent) / 100);
-  const total = round2(subtotal - discount);
+  const discountInput = Math.max(parseNumber(discountText), 0);
+  const discount =
+    discountMode === "percent" ? round2((subtotal * Math.min(discountInput, 100)) / 100) : round2(discountInput);
+  const total = Math.max(round2(subtotal - discount), 0);
 
   const downPayment = round2(parseNumber(downPaymentText));
   const installmentsCount = Math.trunc(parseNumber(installmentsText));
@@ -70,26 +98,75 @@ export default function NewSaleScreen() {
   const installmentValue =
     installmentsCount > 0 ? round2((total - downPayment) / installmentsCount) : 0;
 
+  const customerId = customer?.id;
+  const { data: creditData } = useResource(
+    (signal) => GetCustomerCredit(customerId ?? "", signal),
+    [customerId],
+    { errorMessage: "Não foi possível consultar o vale-troca.", enabled: Boolean(customerId) },
+  );
+  // A resposta de um cliente trocado no meio da venda não vale para o atual.
+  const availableCredit = customerId && creditData?.customer_id === customerId ? creditData.store_credit : 0;
+  const maxCredit = Math.min(availableCredit, total);
+  const credit = isInstallments || availableCredit <= 0 ? 0 : creditUsed;
+
+  // Quanto entra em dinheiro agora: o total à vista ou só a entrada do crediário.
+  const cashDue = isInstallments ? downPayment : paymentMethod === "cash" ? round2(total - credit) : 0;
+
+  const updateItems = (next: SaleItem[]) => {
+    itemsRef.current = next;
+    setItems(next);
+  };
+
+  /** Devolve a nova quantidade, ou `null` se não há mais estoque. */
   const addProduct = (product: Product) => {
-    setItems((current) => {
-      const existing = current.find((i) => i.product.id === product.id);
-      if (!existing) return [...current, { product, quantity: 1 }];
-      return current.map((i) =>
-        i.product.id === product.id
-          ? { ...i, quantity: Math.min(i.quantity + 1, product.quantity) }
-          : i,
-      );
-    });
+    const current = itemsRef.current;
+    const existing = current.find((i) => i.product.id === product.id);
+    const quantity = (existing?.quantity ?? 0) + 1;
+    if (!product.sell_in_bulk && quantity > product.quantity) return null;
+    updateItems(
+      existing
+        ? current.map((i) => (i.product.id === product.id ? { ...i, quantity } : i))
+        : [...current, { product, quantity }],
+    );
+    return quantity;
+  };
+
+  const pickProduct = (product: Product) => {
+    if (addProduct(product) !== null) return;
+    haptics.warning();
+    Alert.alert("Estoque insuficiente", `Só há ${product.quantity} de ${product.name} em estoque.`);
+  };
+
+  // Leitura contínua: cada bipe põe mais um item na venda, sem fechar a câmera.
+  const scanProduct = async (code: string) => {
+    const known = itemsRef.current.find((i) => i.product.barcode === code)?.product;
+    try {
+      const product = known ?? (await SearchProducts(code)).find((p) => p.barcode === code);
+      if (!product) {
+        haptics.warning();
+        setScanMessage({ text: `Nenhum produto com o código ${code}.`, error: true });
+        return;
+      }
+      const quantity = addProduct(product);
+      if (quantity === null) {
+        haptics.warning();
+        setScanMessage({ text: `${product.name}: sem estoque suficiente.`, error: true });
+        return;
+      }
+      haptics.success();
+      setScanMessage({ text: `${product.name} · ${quantity} na venda` });
+    } catch (error) {
+      haptics.error();
+      setScanMessage({ text: getApiErrorMessage(error, "Não foi possível buscar o produto."), error: true });
+    }
   };
 
   const changeQuantity = (productId: string, quantity: number) => {
-    setItems((current) =>
-      current.map((i) => (i.product.id === productId ? { ...i, quantity } : i)),
-    );
+    updateItems(itemsRef.current.map((i) => (i.product.id === productId ? { ...i, quantity } : i)));
   };
 
   const removeItem = (productId: string) => {
-    setItems((current) => current.filter((i) => i.product.id !== productId));
+    updateItems(itemsRef.current.filter((i) => i.product.id !== productId));
   };
 
   const leave = () => {
@@ -106,10 +183,11 @@ export default function NewSaleScreen() {
   };
 
   const validate = (): FormErrors => {
-    if (!isInstallments) return {};
     const next: FormErrors = {};
+    if (discount > subtotal) next.discount = "O desconto não pode ser maior que o subtotal.";
+    if (!isInstallments) return next;
     if (!customer) next.customer = "Selecione um cliente para vendas no crediário.";
-    if (installmentsCount < 1) next.installments = "Informe ao menos 1 parcela.";
+    if (installmentsCount < 1 || installmentsCount > 24) next.installments = "Informe de 1 a 24 parcelas.";
     if (dueDay < 1 || dueDay > 31) next.dueDay = "Informe um dia entre 1 e 31.";
     if (downPayment >= total) next.downPayment = "A entrada deve ser menor que o total.";
     return next;
@@ -124,7 +202,18 @@ export default function NewSaleScreen() {
 
     const validation = validate();
     setErrors(validation);
-    if (Object.keys(validation).length > 0) return;
+    if (Object.keys(validation).length > 0) return haptics.warning();
+    if (credit > maxCredit) {
+      haptics.warning();
+      Alert.alert("Vale-troca", "O valor usado é maior que o permitido nesta venda.");
+      return;
+    }
+    const cashReceived = cashDue > 0 && received > 0 ? received : 0;
+    if (cashReceived > 0 && cashReceived < cashDue) {
+      haptics.warning();
+      Alert.alert("Valor recebido", "O dinheiro recebido é menor que o valor a pagar.");
+      return;
+    }
 
     const payload: CreateSaleRequest = {
       discount_amount: discount,
@@ -136,15 +225,31 @@ export default function NewSaleScreen() {
         due_days: dueDay,
         prohibited: downPayment,
       }),
+      ...(credit > 0 && { credit_amount: credit }),
+      ...(cashReceived > 0 && { amount_received: cashReceived }),
     };
 
     setSubmitting(true);
     try {
-      await CreateSale(payload);
+      const { id } = await CreateSale(payload);
       haptics.success();
-      Alert.alert("Venda cadastrada", "A venda foi registrada com sucesso.", [
-        { text: "OK", onPress: leave },
-      ]);
+      const change = round2(cashReceived - cashDue);
+      const share = async (kind: "receipt" | "booklet") => {
+        await shareSaleFile(id, kind);
+        leave();
+      };
+      Alert.alert(
+        "Venda cadastrada",
+        cashReceived > 0 && change > 0
+          ? `Troco: ${formatCurrency(change)}. Quer enviar o comprovante ao cliente?`
+          : "Quer enviar o comprovante ao cliente?",
+        [
+          { text: "Agora não", style: "cancel", onPress: leave },
+          ...(isInstallments ? [{ text: "Enviar carnê", onPress: () => share("booklet") }] : []),
+          { text: "Enviar recibo", onPress: () => share("receipt") },
+        ],
+        { cancelable: false },
+      );
     } catch (error) {
       haptics.error();
       Alert.alert(
@@ -167,13 +272,17 @@ export default function NewSaleScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-content gap-three self-center p-three">
+          <RegisterStatus />
+
           <SectionCard title="Informações da Venda" icon="person-outline">
             <View className="gap-two">
               <FieldLabel>Cliente{isInstallments ? " *" : ""}</FieldLabel>
               <ClientSelect
+                allowCreate
                 value={customer}
                 onChange={(c) => {
                   setCustomer(c);
+                  setCreditUsed(0);
                   setErrors((e) => ({ ...e, customer: undefined }));
                 }}
                 error={errors.customer}
@@ -212,7 +321,7 @@ export default function NewSaleScreen() {
                   Nenhum produto na venda
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" className="text-xs">
-                  Busque pelo nome ou código de barras.
+                  Bipe as etiquetas ou busque pelo nome.
                 </ThemedText>
               </View>
             ) : (
@@ -228,6 +337,20 @@ export default function NewSaleScreen() {
               </View>
             )}
 
+            <Pressable
+              onPress={() => {
+                haptics.tap();
+                setScanMessage(null);
+                setScannerOpen(true);
+              }}
+              className="flex-row items-center justify-center gap-two rounded-two bg-brand py-three active:opacity-80"
+              accessibilityRole="button"
+            >
+              <Ionicons name="barcode-outline" size={20} color="#ffffff" />
+              <ThemedText type="smallBold" className="text-white">
+                Bipar produtos
+              </ThemedText>
+            </Pressable>
             <Pressable
               onPress={() => setPickerOpen(true)}
               className="flex-row items-center justify-center gap-two rounded-two bg-[#EBF3FD] py-three active:opacity-70"
@@ -248,6 +371,7 @@ export default function NewSaleScreen() {
                 value={paymentMethod}
                 onChange={(m) => {
                   setPaymentMethod(m);
+                  setReceived(0);
                   setErrors({});
                 }}
               />
@@ -284,13 +408,46 @@ export default function NewSaleScreen() {
               </>
             )}
 
-            <NumberField
-              label="Desconto (%)"
-              icon="pricetag-outline"
-              decimal
-              value={discountText}
-              onChangeText={setDiscountText}
-            />
+            <View className="gap-two">
+              <NumberField
+                label="Desconto"
+                icon="pricetag-outline"
+                decimal
+                value={discountText}
+                onChangeText={(text) => {
+                  setDiscountText(text);
+                  setErrors((e) => ({ ...e, discount: undefined }));
+                }}
+                error={errors.discount}
+              />
+              <Segmented
+                options={DISCOUNT_MODES}
+                value={discountMode}
+                onChange={(mode) => {
+                  setDiscountMode(mode);
+                  setDiscountText("0");
+                }}
+              />
+            </View>
+
+            {availableCredit > 0 && (
+              <StoreCreditField
+                available={availableCredit}
+                max={maxCredit}
+                value={creditUsed}
+                onChange={setCreditUsed}
+                blocked={isInstallments}
+              />
+            )}
+
+            {cashDue > 0 && (
+              <CashChangeField
+                label={isInstallments ? "Entrada recebida em dinheiro" : "Dinheiro recebido"}
+                due={cashDue}
+                value={received}
+                onChange={setReceived}
+              />
+            )}
           </SectionCard>
 
           <SaleSummary
@@ -299,12 +456,15 @@ export default function NewSaleScreen() {
             subtotal={subtotal}
             discount={discount}
             total={total}
+            credit={credit}
             installments={
               isInstallments && installmentsCount > 0
-                ? { downPayment, count: installmentsCount, value: installmentValue }
+                ? { downPayment, count: installmentsCount, value: installmentValue, firstDue: firstDueDate(date, dueDay) }
                 : undefined
             }
           />
+
+          <MyGoalsCard />
         </View>
       </KeyboardAwareScrollView>
 
@@ -319,7 +479,14 @@ export default function NewSaleScreen() {
       <ProductPicker
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        onSelect={addProduct}
+        onSelect={pickProduct}
+      />
+      <BarcodeScanner
+        visible={scannerOpen}
+        continuous
+        message={scanMessage}
+        onClose={() => setScannerOpen(false)}
+        onScanned={scanProduct}
       />
     </View>
   );

@@ -1,4 +1,5 @@
 import type {
+  CustomerCredit,
   CreateReturnParams,
   ListReturnsParams,
   ListReturnsResponse,
@@ -35,5 +36,11 @@ export const SearchSalesForReturn = async (
 
 export const GetReturnableSale = async (saleId: string, signal?: AbortSignal) => {
   const response = await apiClient.get<ReturnableSale>(`/returns/sales/${saleId}`, { signal });
+  return response.data;
+};
+
+/** Saldo e extrato do vale-troca. */
+export const GetCustomerCredit = async (customerId: string, signal?: AbortSignal) => {
+  const response = await apiClient.get<CustomerCredit>(`/returns/customers/${customerId}/credit`, { signal });
   return response.data;
 };
