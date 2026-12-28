@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnnouncementDetailSheet } from "@/components/announcements/announcement-detail-sheet";
 import { AnnouncementFormSheet } from "@/components/announcements/announcement-form-sheet";
 import { AnnouncementRow } from "@/components/announcements/announcement-row";
+import { PushDisabledCard } from "@/components/announcements/push-disabled-card";
 import { ThemedText } from "@/components/themed-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RowListSkeleton } from "@/components/ui/list-skeletons";
@@ -36,7 +37,7 @@ export default function AnnouncementsScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const admin = user?.role === "ADMIN";
-  const params = useLocalSearchParams<{ aviso?: string }>();
+  const params = useLocalSearchParams<{ aviso?: string; id?: string }>();
   const [selected, setSelected] = useState<Announcement | null>(() => parseInitial(params.aviso));
   const [creating, setCreating] = useState(false);
 
@@ -45,6 +46,14 @@ export default function AnnouncementsScreen() {
     [],
     "Não foi possível carregar os avisos.",
   );
+
+  // Veio de uma notificação: abre o aviso assim que a lista carregar.
+  const [pendingId, setPendingId] = useState(params.id);
+  const pending = pendingId ? list.items.find((a) => a.id === pendingId) : undefined;
+  if (pending) {
+    setSelected(pending);
+    setPendingId(undefined);
+  }
 
   const remove = (a: Announcement) => {
     haptics.warning();
@@ -84,6 +93,7 @@ export default function AnnouncementsScreen() {
         renderItem={({ item }) => <AnnouncementRow announcement={item} onPress={() => setSelected(item)} />}
         contentContainerClassName="w-full max-w-content self-center gap-two p-three"
         contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
+        ListHeaderComponent={PushDisabledCard}
         refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={BrandColor} />}
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.4}

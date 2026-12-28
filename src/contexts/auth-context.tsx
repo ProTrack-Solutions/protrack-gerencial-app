@@ -14,6 +14,7 @@ import { setSessionExpiredHandler, tokenStorage } from "@/service/api.service";
 import { AUTH_AUDIENCE, GetMe, Login, Logout } from "@/service/auth.service";
 import { clearBiometricData } from "@/utils/clear-biometric-data";
 import { loginTransition } from "@/utils/login-transition";
+import { unregisterFromPush } from "@/utils/push-notifications";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -85,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    unregisterFromPush();
     try {
       await Logout();
     } catch {
