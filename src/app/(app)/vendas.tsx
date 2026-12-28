@@ -306,7 +306,7 @@ export default function SalesListScreen() {
         </LinearGradient>
       </Pressable>
 
-      <SaleDetailSheet item={selected} onClose={() => setSelected(null)} />
+      <SaleDetailSheet item={selected} onClose={() => setSelected(null)} onChanged={refresh} />
 
       <SalesFilterSheet
         visible={filterOpen}

@@ -6,6 +6,7 @@ import { Spacing } from "@/constants/theme";
 import type { SaleListItem } from "@/interfaces/sale.interface";
 import { formatCurrency, formatNumber } from "@/utils/format";
 
+import { SaleActions } from "./sale-actions";
 import { hasCustomer, salePaymentLabel, SaleStatusBadge } from "./sale-status";
 
 /** ISO -> "05/10/2026 às 14:32" */
@@ -25,9 +26,11 @@ const formatDueDate = (value: string) => {
 type SaleDetailSheetProps = {
   item: SaleListItem | null;
   onClose: () => void;
+  /** Venda alterada ou cancelada: a lista precisa recarregar. */
+  onChanged: () => void;
 };
 
-export function SaleDetailSheet({ item, onClose }: SaleDetailSheetProps) {
+export function SaleDetailSheet({ item, onClose, onChanged }: SaleDetailSheetProps) {
   const insets = useSafeAreaInsets();
   if (!item) return null;
 
@@ -126,6 +129,12 @@ export function SaleDetailSheet({ item, onClose }: SaleDetailSheetProps) {
                   value={formatCurrency(sale.down_payments)}
                 />
               )}
+              {(sale.credit_amount ?? 0) > 0 && (
+                <TotalLine label="Pago com vale-troca" value={formatCurrency(sale.credit_amount ?? 0)} />
+              )}
+              {(sale.returned_total ?? 0) > 0 && (
+                <TotalLine label="Devolvido" value={formatCurrency(sale.returned_total ?? 0)} valueClass="text-amber-700" />
+              )}
               <View className="flex-row items-center justify-between pt-one">
                 <ThemedText className="font-bold">Total</ThemedText>
                 <ThemedText className="text-lg font-bold">
@@ -181,6 +190,8 @@ export function SaleDetailSheet({ item, onClose }: SaleDetailSheetProps) {
               ))}
             </View>
           )}
+
+          <SaleActions key={sale.sale_id} item={item} onClose={onClose} onChanged={onChanged} />
         </ScrollView>
       </View>
     </Modal>

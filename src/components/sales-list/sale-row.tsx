@@ -53,6 +53,15 @@ export function SaleRow({
             −{formatCurrency(sale.discount_amount)}
           </ThemedText>
         )}
+        {sale.is_exchange_sale ? (
+          <ThemedText type="smallBold" className="text-xs text-violet-700">
+            Troca
+          </ThemedText>
+        ) : (sale.returned_total ?? 0) > 0 ? (
+          <ThemedText type="smallBold" className="text-xs text-amber-700">
+            Com devolução
+          </ThemedText>
+        ) : null}
         <SaleStatusBadge status={sale.sale_status} />
       </View>
     </Pressable>

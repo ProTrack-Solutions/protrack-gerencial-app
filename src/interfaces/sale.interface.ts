@@ -7,6 +7,7 @@ export type PaymentMethod =
   | "debit_card"
   | "bank_transfer"
   | "installments"
+  | "store_credit"
   | "other";
 
 export interface PaginatedResponse<T> {
@@ -36,6 +37,8 @@ export interface Product {
   sale_price: number;
   unit: string;
   category_name: string;
+  /** Vendido a granel: não controla estoque. */
+  sell_in_bulk?: boolean;
 }
 
 export interface SaleItem {
@@ -56,6 +59,19 @@ export interface CreateSaleRequest {
   due_days?: number;
   /** Valor de entrada do crediário. */
   prohibited?: number;
+  /** Vale-troca usado, em reais. Exige cliente e não vale no crediário. */
+  credit_amount?: number;
+  /** Dinheiro entregue pelo cliente (total ou entrada); a API calcula o troco. */
+  amount_received?: number;
+}
+
+/** PUT /sales/:id. A API só altera para (ou no) crediário, até 2h depois da venda. */
+export interface UpdateSaleRequest {
+  payment_method: "installments";
+  discount_amount: number;
+  prohibited: number;
+  installments_count: number;
+  due_days: number;
 }
 
 export interface CreateSaleResponse {
@@ -90,6 +106,12 @@ export interface SaleListItem {
     customer_id: string;
     customer_name: string;
     down_payments: number;
+    /** Total já devolvido em trocas e devoluções. */
+    returned_total?: number;
+    /** Venda criada pela tela de trocas. */
+    is_exchange_sale?: boolean;
+    /** Vale-troca usado na venda. */
+    credit_amount?: number;
   };
   products: {
     sale_item_id: string;
