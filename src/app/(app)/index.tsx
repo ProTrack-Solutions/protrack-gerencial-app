@@ -126,7 +126,10 @@ export default function HomeScreen() {
             inventoryTurnover={data.inventoryTurnover}
             onSeeDetails={() => router.push("/estoque")}
           />
-          <AccountsPayableCard summary={data.billsPayable} onManage={() => router.push("/contas-pagar")} />
+          {/* A API só libera contas a pagar para administradores. */}
+          {user?.role === "ADMIN" && (
+            <AccountsPayableCard summary={data.billsPayable} onManage={() => router.push("/contas-pagar")} />
+          )}
         </ScrollView>
       )}
     </View>
