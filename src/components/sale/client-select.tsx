@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { BottomSheet } from "@/components/sale/bottom-sheet";
+import { NewCustomerSheet } from "@/components/sale/new-customer-sheet";
 import { ListState } from "@/components/sale/list-state";
 import { SearchInput } from "@/components/sale/search-input";
 import { ThemedText } from "@/components/themed-text";
@@ -17,11 +18,14 @@ type ClientSelectProps = {
   onChange: (customer: Customer | null) => void;
   /** Mensagem de validação exibida abaixo do campo. */
   error?: string;
+  /** Permite cadastrar um cliente sem sair da tela. */
+  allowCreate?: boolean;
 };
 
-export function ClientSelect({ value, onChange, error }: ClientSelectProps) {
+export function ClientSelect({ value, onChange, error, allowCreate }: ClientSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
   const { results, loading, error: loadError } = useRemoteSearch(query, open, SearchCustomers);
 
   const select = (customer: Customer | null) => {
@@ -58,6 +62,18 @@ export function ClientSelect({ value, onChange, error }: ClientSelectProps) {
           value={query}
           onChangeText={setQuery}
         />
+        {allowCreate && (
+          <Pressable
+            onPress={() => setCreating(true)}
+            accessibilityRole="button"
+            className="flex-row items-center gap-two py-three active:opacity-60"
+          >
+            <Ionicons name="person-add-outline" size={18} color={BrandColor} />
+            <ThemedText type="smallBold" className="text-brand">
+              Cadastrar novo cliente
+            </ThemedText>
+          </Pressable>
+        )}
         <FlatList
           data={loading ? [] : results}
           keyExtractor={(c) => c.id}
@@ -86,6 +102,16 @@ export function ClientSelect({ value, onChange, error }: ClientSelectProps) {
             />
           )}
         />
+        {creating && (
+          <NewCustomerSheet
+            initialSearch={query}
+            onClose={() => setCreating(false)}
+            onCreated={(customer) => {
+              setCreating(false);
+              select(customer);
+            }}
+          />
+        )}
       </BottomSheet>
     </>
   );
