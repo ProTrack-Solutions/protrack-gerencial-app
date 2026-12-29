@@ -11,7 +11,7 @@ export default function LoginScreen() {
   return (
     <ThemedView className="flex-1">
       <StatusBar style="light" />
-      <SafeAreaView className="flex-1 items-center" edges={["left", "right", "bottom"]}>
+      <SafeAreaView className="flex-1" edges={["left", "right", "bottom"]}>
         <KeyboardAwareScrollView
           style={{ width: "100%" }}
           bottomOffset={24}
