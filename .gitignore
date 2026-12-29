@@ -40,3 +40,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# chave privada do Firebase (envio de push): nunca vai para o repositório
+*firebase-adminsdk*.json
