@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.anonymous.protrackgerencialapp"
+      "bundleIdentifier": "com.ptsolutionss.protrack.gerencial"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.protrackgerencialapp",
+      "package": "com.ptsolutionss.protrack.gerencial",
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.CAMERA"
       ]
@@ -50,6 +51,14 @@
       ],
       "@react-native-community/datetimepicker",
       "expo-image",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#4896EA",
+          "defaultChannel": "avisos"
+        }
+      ],
       "expo-sharing",
       "expo-status-bar",
       [

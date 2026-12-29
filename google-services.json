@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "139461520789",
+    "project_id": "protrack-dcfc4",
+    "storage_bucket": "protrack-dcfc4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:139461520789:android:916578f059653897a39a9c",
+        "android_client_info": {
+          "package_name": "com.ptsolutionss.protrack.gerencial"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTylheM9u_GdWdD-gNsvuav9okWHojq4g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
